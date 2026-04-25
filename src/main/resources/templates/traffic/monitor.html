@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>流量监控 - 校园网分析与设计系统</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/4.6.0/css/bootstrap.min.css}">
+    <style>
+        .sidebar {
+            min-height: 100vh;
+            background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+            padding: 0;
+        }
+        .sidebar .nav-link {
+            color: rgba(255, 255, 255, 0.8);
+            padding: 1rem 1.5rem;
+            border-left: 4px solid transparent;
+        }
+        .sidebar .nav-link:hover,
+        .sidebar .nav-link.active {
+            color: white;
+            background: rgba(255, 255, 255, 0.1);
+            border-left-color: white;
+        }
+        .main-content {
+            background-color: #f8f9fa;
+            min-height: 100vh;
+        }
+        .card {
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+        }
+        .card-header {
+            background: white;
+            border-bottom: 1px solid #eee;
+            font-weight: bold;
+        }
+        .navbar-top {
+            background: white;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            padding: 0.75rem 1.5rem;
+        }
+        .rate-display {
+            font-size: 3rem;
+            font-weight: bold;
+            color: #667eea;
+        }
+        .rate-label {
+            font-size: 1.2rem;
+            color: #6c757d;
+        }
+        .progress-bar-custom {
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+        }
+        .alert-card {
+            border-left: 4px solid #ffc107;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-2 sidebar">
+                <div class="p-3 text-white text-center border-bottom border-light">
+                    <h4 class="font-weight-bold">校园网管理</h4>
+                </div>
+                <nav class="nav flex-column">
+                    <a th:href="@{/dashboard}" class="nav-link">
+                        <span>📊</span> 控制台
+                    </a>
+                    <a th:href="@{/traffic/monitor}" class="nav-link active">
+                        <span>📡</span> 流量监控
+                    </a>
+                    <a th:href="@{/traffic/history}" class="nav-link">
+                        <span>📈</span> 历史记录
+                    </a>
+                    <a th:href="@{/resource/my}" class="nav-link">
+                        <span>💾</span> 我的资源
+                    </a>
+                    <a th:href="@{/user/profile}" class="nav-link">
+                        <span>👤</span> 个人信息
+                    </a>
+                    <div sec:authorize="hasRole('ADMIN')" class="mt-3 pt-3 border-top border-light">
+                        <div class="px-3 py-2 text-white-50 small font-weight-bold">管理员功能</div>
+                        <a th:href="@{/user/admin/list}" class="nav-link">
+                            <span>👥</span> 用户管理
+                        </a>
+                        <a th:href="@{/resource/admin/list}" class="nav-link">
+                            <span>⚙️</span> 资源分配
+                        </a>
+                        <a th:href="@{/traffic/admin/all}" class="nav-link">
+                            <span>📊</span> 流量统计
+                        </a>
+                    </div>
+                </nav>
+            </div>
+
+            <div class="col-md-10 main-content">
+                <div class="navbar-top d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="mb-0">流量监控</h5>
+                    </div>
+                    <div class="d-flex align-items-center">
+                        <form th:action="@{/logout}" method="post" class="form-inline">
+                            <button type="submit" class="btn btn-outline-secondary btn-sm">退出登录</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="p-4">
+                    <div th:if="${unreadAlerts != null and !unreadAlerts.isEmpty()}" class="mb-4">
+                        <div class="alert alert-warning">
+                            <strong>⚠️ 您有 <span th:text="${unreadAlertCount}"></span> 条未读告警</strong>
+                        </div>
+                        <div class="card mb-3 alert-card" th:each="alert : ${unreadAlerts}">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <h6 class="font-weight-bold" th:text="${alert.alertType.description}">告警类型</h6>
+                                        <p class="mb-0 text-muted" th:text="${alert.message}">告警消息</p>
+                                        <small class="text-muted" th:text="${#temporals.format(alert.alertTime, 'yyyy-MM-dd HH:mm:ss')}">时间</small>
+                                    </div>
+                                    <button class="btn btn-sm btn-outline-secondary" onclick="markAsRead(this, [[${alert.id}]])">标记已读</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-md-6 mb-3">
+                            <div class="card text-center">
+                                <div class="card-header">
+                                    实时流量速率
+                                </div>
+                                <div class="card-body">
+                                    <div class="rate-display" id="currentRate">0</div>
+                                    <div class="rate-label">KB/s</div>
+                                    <div class="mt-3">
+                                        <small class="text-muted">每秒刷新</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <div class="card">
+                                <div class="card-header">
+                                    流量使用情况
+                                </div>
+                                <div class="card-body">
+                                    <div class="mb-4">
+                                        <div class="d-flex justify-content-between mb-1">
+                                            <span>本月已使用</span>
+                                            <span id="currentUsageText">0 GB</span>
+                                        </div>
+                                        <div class="progress" style="height: 25px;">
+                                            <div id="usageProgress" class="progress-bar progress-bar-custom" role="progressbar" style="width: 0%;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+                                                <span id="usagePercent">0%</span>
+                                            </div>
+                                        </div>
+                                        <div class="d-flex justify-content-between mt-2 text-muted">
+                                            <small>剩余: <span id="remainingUsage">0 GB</span></small>
+                                            <small>限额: <span id="monthlyLimit">0 GB</span></small>
+                                        </div>
+                                    </div>
+
+                                    <div class="row">
+                                        <div class="col-6">
+                                            <div class="text-center">
+                                                <h5 class="font-weight-bold text-primary" id="todayTotal">0 GB</h5>
+                                                <small class="text-muted">今日用量</small>
+                                            </div>
+                                        </div>
+                                        <div class="col-6">
+                                            <div class="text-center">
+                                                <h5 class="font-weight-bold text-info" id="monthlyTotal">0 GB</h5>
+                                                <small class="text-muted">本月用量</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-4">
+                            <div class="card">
+                                <div class="card-header">
+                                    带宽信息
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-6 text-center">
+                                            <h4 class="font-weight-bold text-success" id="bandwidthLimit">0 Mbps</h4>
+                                            <small class="text-muted">带宽上限</small>
+                                        </div>
+                                        <div class="col-6 text-center">
+                                            <h4 class="font-weight-bold text-primary" id="currentBandwidth">0 Mbps</h4>
+                                            <small class="text-muted">当前带宽</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6 mb-4">
+                            <div class="card">
+                                <div class="card-header">
+                                    最近流量记录
+                                </div>
+                                <div class="card-body">
+                                    <div th:if="${recentRecords != null and !recentRecords.isEmpty()}">
+                                        <table class="table table-sm">
+                                            <thead>
+                                                <tr>
+                                                    <th>时间</th>
+                                                    <th>上传 (MB)</th>
+                                                    <th>下载 (MB)</th>
+                                                    <th>速率 (KB/s)</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr th:each="record : ${#lists.sort(recentRecords, 'recordTime')}">
+                                                    <td th:text="${#temporals.format(record.recordTime, 'HH:mm:ss')}">时间</td>
+                                                    <td th:text="${#numbers.formatDecimal(record.uploadBytes, 0, 2)}">上传</td>
+                                                    <td th:text="${#numbers.formatDecimal(record.downloadBytes, 0, 2)}">下载</td>
+                                                    <td th:text="${record.downloadRate}">速率</td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <div th:unless="${recentRecords != null and !recentRecords.isEmpty()}" class="text-center text-muted py-3">
+                                        暂无流量记录
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script th:src="@{/webjars/jquery/3.6.0/jquery.min.js}"></script>
+    <script th:src="@{/webjars/bootstrap/4.6.0/js/bootstrap.bundle.min.js}"></script>
+    <script>
+        function loadTrafficData() {
+            $.get('/traffic/api/realtime/me', function(data) {
+                if (data.rateMBps) {
+                    $('#currentRate').text((data.rateMBps * 1024).toFixed(2));
+                }
+                if (data.bandwidthLimit) {
+                    $('#bandwidthLimit').text(data.bandwidthLimit + ' Mbps');
+                }
+                if (data.currentUsage !== undefined && data.monthlyLimit !== undefined) {
+                    var usagePercent = (data.currentUsage / data.monthlyLimit * 100);
+                    if (usagePercent > 100) usagePercent = 100;
+                    
+                    $('#currentUsageText').text(data.currentUsage.toFixed(2) + ' GB');
+                    $('#usagePercent').text(usagePercent.toFixed(1) + '%');
+                    $('#usageProgress').css('width', usagePercent + '%');
+                    $('#remainingUsage').text(Math.max(0, data.monthlyLimit - data.currentUsage).toFixed(2) + ' GB');
+                    $('#monthlyLimit').text(data.monthlyLimit.toFixed(2) + ' GB');
+                }
+            });
+        }
+
+        function markAsRead(btn, alertId) {
+            $.post('/traffic/alert/read/' + alertId, function() {
+                $(btn).closest('.card').fadeOut();
+            });
+        }
+
+        $(document).ready(function() {
+            loadTrafficData();
+            setInterval(loadTrafficData, 5000);
+        });
+    </script>
+</body>
+</html>

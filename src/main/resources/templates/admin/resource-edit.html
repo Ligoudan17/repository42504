@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>编辑资源配额 - 校园网分析与设计系统</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/4.6.0/css/bootstrap.min.css}">
+    <style>
+        .sidebar {
+            min-height: 100vh;
+            background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+            padding: 0;
+        }
+        .sidebar .nav-link {
+            color: rgba(255, 255, 255, 0.8);
+            padding: 1rem 1.5rem;
+            border-left: 4px solid transparent;
+        }
+        .sidebar .nav-link:hover,
+        .sidebar .nav-link.active {
+            color: white;
+            background: rgba(255, 255, 255, 0.1);
+            border-left-color: white;
+        }
+        .main-content {
+            background-color: #f8f9fa;
+            min-height: 100vh;
+        }
+        .card {
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+        }
+        .card-header {
+            background: white;
+            border-bottom: 1px solid #eee;
+            font-weight: bold;
+        }
+        .navbar-top {
+            background: white;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            padding: 0.75rem 1.5rem;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+        }
+        .progress-bar-custom {
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+        }
+        .user-avatar {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 2rem;
+            margin: 0 auto 1rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-2 sidebar">
+                <div class="p-3 text-white text-center border-bottom border-light">
+                    <h4 class="font-weight-bold">校园网管理</h4>
+                </div>
+                <nav class="nav flex-column">
+                    <a th:href="@{/dashboard}" class="nav-link">
+                        <span>📊</span> 控制台
+                    </a>
+                    <a th:href="@{/traffic/monitor}" class="nav-link">
+                        <span>📡</span> 流量监控
+                    </a>
+                    <a th:href="@{/traffic/history}" class="nav-link">
+                        <span>📈</span> 历史记录
+                    </a>
+                    <a th:href="@{/resource/my}" class="nav-link">
+                        <span>💾</span> 我的资源
+                    </a>
+                    <a th:href="@{/user/profile}" class="nav-link">
+                        <span>👤</span> 个人信息
+                    </a>
+                    <div class="mt-3 pt-3 border-top border-light">
+                        <div class="px-3 py-2 text-white-50 small font-weight-bold">管理员功能</div>
+                        <a th:href="@{/user/admin/list}" class="nav-link">
+                            <span>👥</span> 用户管理
+                        </a>
+                        <a th:href="@{/resource/admin/list}" class="nav-link active">
+                            <span>⚙️</span> 资源分配
+                        </a>
+                        <a th:href="@{/traffic/admin/all}" class="nav-link">
+                            <span>📊</span> 流量统计
+                        </a>
+                    </div>
+                </nav>
+            </div>
+
+            <div class="col-md-10 main-content">
+                <div class="navbar-top d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="mb-0">编辑资源配额</h5>
+                    </div>
+                    <div class="d-flex align-items-center">
+                        <form th:action="@{/logout}" method="post" class="form-inline">
+                            <button type="submit" class="btn btn-outline-secondary btn-sm">退出登录</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="p-4">
+                    <div class="row">
+                        <div class="col-md-4 mb-4">
+                            <div class="card text-center">
+                                <div class="card-body">
+                                    <div class="user-avatar">
+                                        <span th:text="${user.realName != null ? user.realName.substring(0,1) : user.username.substring(0,1)}">U</span>
+                                    </div>
+                                    <h5 class="card-title font-weight-bold" th:text="${user.realName != null ? user.realName : user.username}">用户名</h5>
+                                    <p class="text-muted mb-2" th:text="'@' + ${user.username}">@username</p>
+                                    <span class="badge" 
+                                          th:class="${user.userType == 'TEACHER' ? 'badge-success' : (user.userType == 'ADMIN' ? 'badge-warning' : 'badge-info')}"
+                                          th:text="${user.userType == 'TEACHER' ? '教师' : (user.userType == 'ADMIN' ? '管理员' : '学生')}">学生</span>
+                                    <div class="mt-4">
+                                        <small class="text-muted">最后重置时间: 
+                                            <span th:if="${allocation.lastResetTime != null}" th:text="${#temporals.format(allocation.lastResetTime, 'yyyy-MM-dd HH:mm')}">-</span>
+                                            <span th:if="${allocation.lastResetTime == null}">未重置</span>
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="card mt-4">
+                                <div class="card-header">
+                                    当前使用情况
+                                </div>
+                                <div class="card-body">
+                                    <div class="mb-3">
+                                        <div class="d-flex justify-content-between mb-1">
+                                            <span>本月流量</span>
+                                            <span>
+                                                <span th:text="${#numbers.formatDecimal(allocation.currentMonthUsage, 0, 2)}">0</span> GB / 
+                                                <span th:text="${#numbers.formatDecimal(allocation.monthlyTrafficLimit, 0, 1)}">0</span> GB
+                                            </span>
+                                        </div>
+                                        <div th:with="usagePercent = ${allocation.currentMonthUsage.multiply(new java.math.BigDecimal(100)).divide(allocation.monthlyTrafficLimit, 1, java.math.RoundingMode.HALF_UP)}">
+                                            <div class="progress" style="height: 20px;">
+                                                <div class="progress-bar progress-bar-custom" 
+                                                     role="progressbar" 
+                                                     th:style="'width: ' + (usagePercent > 100 ? 100 : usagePercent) + '%;'" 
+                                                     th:aria-valuenow="${usagePercent}" 
+                                                     aria-valuemin="0" 
+                                                     aria-valuemax="100">
+                                                    <span class="font-weight-bold small"><span th:text="${usagePercent}">0</span>%</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-6 text-center">
+                                            <h5 class="font-weight-bold text-info" th:text="${#numbers.formatDecimal(allocation.monthlyTrafficLimit.subtract(allocation.currentMonthUsage), 0, 2)}">0</h5>
+                                            <small class="text-muted">剩余流量 (GB)</small>
+                                        </div>
+                                        <div class="col-6 text-center">
+                                            <h5 class="font-weight-bold text-primary" th:text="${allocation.bandwidthLimit}">0</h5>
+                                            <small class="text-muted">带宽上限 (Mbps)</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-8">
+                            <div class="card">
+                                <div class="card-header">
+                                    编辑资源配额
+                                </div>
+                                <div class="card-body">
+                                    <form th:action="@{/resource/admin/edit/{userId}(userId=${user.id})}" method="post">
+                                        <div class="form-group">
+                                            <label for="monthlyTrafficLimit">每月流量限额 (GB)</label>
+                                            <input type="number" id="monthlyTrafficLimit" name="monthlyTrafficLimit" 
+                                                   class="form-control" 
+                                                   th:value="${#numbers.formatDecimal(allocation.monthlyTrafficLimit, 0, 1)}"
+                                                   min="0" step="1">
+                                            <small class="form-text text-muted">
+                                                设置该用户每月的流量使用限额（单位：GB）。学生默认50GB，教师默认100GB，管理员默认1000GB。
+                                            </small>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="bandwidthLimit">带宽上限 (Mbps)</label>
+                                            <input type="number" id="bandwidthLimit" name="bandwidthLimit" 
+                                                   class="form-control" 
+                                                   th:value="${allocation.bandwidthLimit}"
+                                                   min="1" max="1000">
+                                            <small class="form-text text-muted">
+                                                设置该用户的带宽上限（单位：Mbps）。学生默认10Mbps，教师默认20Mbps，管理员默认100Mbps。
+                                            </small>
+                                        </div>
+                                        <div class="form-group">
+                                            <div class="alert alert-warning">
+                                                <strong>注意：</strong>
+                                                <ul class="mb-0 mt-2">
+                                                    <li>修改流量限额后，将影响用户可以使用的总流量</li>
+                                                    <li>修改带宽上限后，将影响用户的网络速度</li>
+                                                    <li>系统会根据设置实时生效</li>
+                                                </ul>
+                                            </div>
+                                        </div>
+                                        <div class="form-group">
+                                            <button type="submit" class="btn btn-primary btn-lg">保存修改</button>
+                                            <a th:href="@{/resource/admin/list}" class="btn btn-secondary btn-lg ml-2">取消</a>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+
+                            <div class="card mt-4">
+                                <div class="card-header">
+                                    快捷操作
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-4 mb-3">
+                                            <button class="btn btn-block btn-outline-info" onclick="setQuickLimit(50, 10)">
+                                                学生配置
+                                                <small class="d-block text-muted">50GB / 10Mbps</small>
+                                            </button>
+                                        </div>
+                                        <div class="col-md-4 mb-3">
+                                            <button class="btn btn-block btn-outline-success" onclick="setQuickLimit(100, 20)">
+                                                教师配置
+                                                <small class="d-block text-muted">100GB / 20Mbps</small>
+                                            </button>
+                                        </div>
+                                        <div class="col-md-4 mb-3">
+                                            <button class="btn btn-block btn-outline-warning" onclick="setQuickLimit(1000, 100)">
+                                                管理员配置
+                                                <small class="d-block text-muted">1000GB / 100Mbps</small>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <form th:action="@{/resource/admin/reset/{userId}(userId=${user.id})}" method="post" class="mt-3">
+                                        <button type="submit" class="btn btn-block btn-outline-danger" 
+                                                onclick="return confirm('确定要重置该用户本月的流量使用量吗？这将把已使用量归零。')">
+                                            重置本月流量使用量
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script th:src="@{/webjars/jquery/3.6.0/jquery.min.js}"></script>
+    <script th:src="@{/webjars/bootstrap/4.6.0/js/bootstrap.bundle.min.js}"></script>
+    <script>
+        function setQuickLimit(gb, mbps) {
+            $('#monthlyTrafficLimit').val(gb);
+            $('#bandwidthLimit').val(mbps);
+        }
+    </script>
+</body>
+</html>

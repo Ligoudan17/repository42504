@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的资源 - 校园网分析与设计系统</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/4.6.0/css/bootstrap.min.css}">
+    <style>
+        .sidebar {
+            min-height: 100vh;
+            background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+            padding: 0;
+        }
+        .sidebar .nav-link {
+            color: rgba(255, 255, 255, 0.8);
+            padding: 1rem 1.5rem;
+            border-left: 4px solid transparent;
+        }
+        .sidebar .nav-link:hover,
+        .sidebar .nav-link.active {
+            color: white;
+            background: rgba(255, 255, 255, 0.1);
+            border-left-color: white;
+        }
+        .main-content {
+            background-color: #f8f9fa;
+            min-height: 100vh;
+        }
+        .card {
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+        }
+        .card-header {
+            background: white;
+            border-bottom: 1px solid #eee;
+            font-weight: bold;
+        }
+        .navbar-top {
+            background: white;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            padding: 0.75rem 1.5rem;
+        }
+        .resource-card {
+            text-align: center;
+            padding: 2rem;
+        }
+        .resource-card .icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+        .resource-card .value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #667eea;
+        }
+        .resource-card .label {
+            color: #6c757d;
+            font-size: 1.1rem;
+        }
+        .progress-bar-custom {
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+        }
+        .progress-bar-warning {
+            background: linear-gradient(90deg, #ffc107 0%, #fd7e14 100%);
+        }
+        .progress-bar-danger {
+            background: linear-gradient(90deg, #dc3545 0%, #c82333 100%);
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-2 sidebar">
+                <div class="p-3 text-white text-center border-bottom border-light">
+                    <h4 class="font-weight-bold">校园网管理</h4>
+                </div>
+                <nav class="nav flex-column">
+                    <a th:href="@{/dashboard}" class="nav-link">
+                        <span>📊</span> 控制台
+                    </a>
+                    <a th:href="@{/traffic/monitor}" class="nav-link">
+                        <span>📡</span> 流量监控
+                    </a>
+                    <a th:href="@{/traffic/history}" class="nav-link">
+                        <span>📈</span> 历史记录
+                    </a>
+                    <a th:href="@{/resource/my}" class="nav-link active">
+                        <span>💾</span> 我的资源
+                    </a>
+                    <a th:href="@{/user/profile}" class="nav-link">
+                        <span>👤</span> 个人信息
+                    </a>
+                    <div sec:authorize="hasRole('ADMIN')" class="mt-3 pt-3 border-top border-light">
+                        <div class="px-3 py-2 text-white-50 small font-weight-bold">管理员功能</div>
+                        <a th:href="@{/user/admin/list}" class="nav-link">
+                            <span>👥</span> 用户管理
+                        </a>
+                        <a th:href="@{/resource/admin/list}" class="nav-link">
+                            <span>⚙️</span> 资源分配
+                        </a>
+                        <a th:href="@{/traffic/admin/all}" class="nav-link">
+                            <span>📊</span> 流量统计
+                        </a>
+                    </div>
+                </nav>
+            </div>
+
+            <div class="col-md-10 main-content">
+                <div class="navbar-top d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="mb-0">我的资源配额</h5>
+                    </div>
+                    <div class="d-flex align-items-center">
+                        <form th:action="@{/logout}" method="post" class="form-inline">
+                            <button type="submit" class="btn btn-outline-secondary btn-sm">退出登录</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="p-4">
+                    <div class="row mb-4">
+                        <div class="col-md-4 mb-3">
+                            <div class="card resource-card">
+                                <div class="icon text-primary">📊</div>
+                                <div class="value" th:text="${#numbers.formatDecimal(allocation.monthlyTrafficLimit, 0, 1)}">0</div>
+                                <div class="label">每月流量限额 (GB)</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="card resource-card">
+                                <div class="icon text-success">📈</div>
+                                <div class="value" th:text="${#numbers.formatDecimal(allocation.currentMonthUsage, 0, 2)}">0</div>
+                                <div class="label">本月已使用 (GB)</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="card resource-card">
+                                <div class="icon text-info">⚡</div>
+                                <div class="value" th:text="${allocation.bandwidthLimit}">0</div>
+                                <div class="label">带宽上限 (Mbps)</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            流量使用进度
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-4">
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span class="font-weight-bold">本月流量使用情况</span>
+                                    <span>
+                                        <span th:text="${#numbers.formatDecimal(allocation.currentMonthUsage, 0, 2)}">0</span> GB / 
+                                        <span th:text="${#numbers.formatDecimal(allocation.monthlyTrafficLimit, 0, 1)}">0</span> GB
+                                        (<span th:text="${usagePercent}">0</span>%)
+                                    </span>
+                                </div>
+                                <div class="progress" style="height: 30px;">
+                                    <div th:class="'progress-bar ' + (usagePercent > 90 ? 'progress-bar-danger' : (usagePercent > 80 ? 'progress-bar-warning' : 'progress-bar-custom'))" 
+                                         role="progressbar" 
+                                         th:style="'width: ' + usagePercent + '%;'" 
+                                         th:aria-valuenow="${usagePercent}" 
+                                         aria-valuemin="0" 
+                                         aria-valuemax="100">
+                                        <span class="font-weight-bold"><span th:text="${usagePercent}">0</span>%</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="alert" th:class="${usagePercent > 90 ? 'alert-danger' : (usagePercent > 80 ? 'alert-warning' : 'alert-info')}">
+                                        <div th:if="${usagePercent > 90}">
+                                            <strong>⚠️ 流量预警！</strong> 您的本月流量已使用超过90%，请合理控制使用量。
+                                        </div>
+                                        <div th:if="${usagePercent > 80 && usagePercent <= 90}">
+                                            <strong>⚠️ 流量提醒！</strong> 您的本月流量已使用超过80%，请注意剩余流量。
+                                        </div>
+                                        <div th:if="${usagePercent <= 80}">
+                                            <strong>💡 提示：</strong> 您的流量使用情况正常，剩余流量充足。
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="card bg-light">
+                                        <div class="card-body">
+                                            <h6 class="font-weight-bold mb-3">剩余流量信息</h6>
+                                            <div class="row mb-2">
+                                                <div class="col-6 text-muted">剩余流量</div>
+                                                <div class="col-6 text-right font-weight-bold">
+                                                    <span th:text="${#numbers.formatDecimal(allocation.monthlyTrafficLimit.subtract(allocation.currentMonthUsage), 0, 2)}">0</span> GB
+                                                </div>
+                                            </div>
+                                            <div class="row mb-2">
+                                                <div class="col-6 text-muted">最后重置时间</div>
+                                                <div class="col-6 text-right">
+                                                    <span th:if="${allocation.lastResetTime != null}" th:text="${#temporals.format(allocation.lastResetTime, 'yyyy-MM-dd HH:mm')}">-</span>
+                                                    <span th:if="${allocation.lastResetTime == null}">-</span>
+                                                </div>
+                                            </div>
+                                            <div class="row">
+                                                <div class="col-6 text-muted">下次重置时间</div>
+                                                <div class="col-6 text-right">每月1日 00:00</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            用户类型说明
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <div class="card border-info">
+                                        <div class="card-header bg-info text-white">
+                                            <strong>学生用户</strong>
+                                        </div>
+                                        <div class="card-body">
+                                            <ul class="list-unstyled">
+                                                <li class="mb-2">📊 每月流量限额：<strong>50 GB</strong></li>
+                                                <li class="mb-2">⚡ 带宽上限：<strong>10 Mbps</strong></li>
+                                                <li>💡 适合日常学习、资料查阅等基本网络需求</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <div class="card border-success">
+                                        <div class="card-header bg-success text-white">
+                                            <strong>教师用户</strong>
+                                        </div>
+                                        <div class="card-body">
+                                            <ul class="list-unstyled">
+                                                <li class="mb-2">📊 每月流量限额：<strong>100 GB</strong></li>
+                                                <li class="mb-2">⚡ 带宽上限：<strong>20 Mbps</strong></li>
+                                                <li>💡 适合教学资料下载、视频会议等更高网络需求</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="alert alert-info">
+                                <strong>提示：</strong> 如果您需要更高的流量配额或带宽，请联系管理员进行调整。
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script th:src="@{/webjars/jquery/3.6.0/jquery.min.js}"></script>
+    <script th:src="@{/webjars/bootstrap/4.6.0/js/bootstrap.bundle.min.js}"></script>
+</body>
+</html>
