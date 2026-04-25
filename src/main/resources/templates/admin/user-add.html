@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>新增用户 - 校园网分析与设计系统</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/4.6.0/css/bootstrap.min.css}">
+    <style>
+        .sidebar {
+            min-height: 100vh;
+            background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+            padding: 0;
+        }
+        .sidebar .nav-link {
+            color: rgba(255, 255, 255, 0.8);
+            padding: 1rem 1.5rem;
+            border-left: 4px solid transparent;
+        }
+        .sidebar .nav-link:hover,
+        .sidebar .nav-link.active {
+            color: white;
+            background: rgba(255, 255, 255, 0.1);
+            border-left-color: white;
+        }
+        .main-content {
+            background-color: #f8f9fa;
+            min-height: 100vh;
+        }
+        .card {
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+        }
+        .card-header {
+            background: white;
+            border-bottom: 1px solid #eee;
+            font-weight: bold;
+        }
+        .navbar-top {
+            background: white;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            padding: 0.75rem 1.5rem;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+        }
+        .form-section {
+            background: white;
+            border-radius: 10px;
+            padding: 2rem;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-2 sidebar">
+                <div class="p-3 text-white text-center border-bottom border-light">
+                    <h4 class="font-weight-bold">校园网管理</h4>
+                </div>
+                <nav class="nav flex-column">
+                    <a th:href="@{/dashboard}" class="nav-link">
+                        <span>📊</span> 控制台
+                    </a>
+                    <a th:href="@{/traffic/monitor}" class="nav-link">
+                        <span>📡</span> 流量监控
+                    </a>
+                    <a th:href="@{/traffic/history}" class="nav-link">
+                        <span>📈</span> 历史记录
+                    </a>
+                    <a th:href="@{/resource/my}" class="nav-link">
+                        <span>💾</span> 我的资源
+                    </a>
+                    <a th:href="@{/user/profile}" class="nav-link">
+                        <span>👤</span> 个人信息
+                    </a>
+                    <div sec:authorize="hasRole('ADMIN')" class="mt-3 pt-3 border-top border-light">
+                        <div class="px-3 py-2 text-white-50 small font-weight-bold">管理员功能</div>
+                        <a th:href="@{/user/admin/list}" class="nav-link active">
+                            <span>👥</span> 用户管理
+                        </a>
+                        <a th:href="@{/resource/admin/list}" class="nav-link">
+                            <span>⚙️</span> 资源分配
+                        </a>
+                        <a th:href="@{/traffic/admin/all}" class="nav-link">
+                            <span>📊</span> 流量统计
+                        </a>
+                    </div>
+                </nav>
+            </div>
+
+            <div class="col-md-10 main-content">
+                <div class="navbar-top d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="mb-0">新增用户</h5>
+                    </div>
+                    <div class="d-flex align-items-center">
+                        <a th:href="@{/user/admin/list}" class="btn btn-sm btn-outline-secondary mr-3">返回列表</a>
+                        <form th:action="@{/logout}" method="post" class="form-inline">
+                            <button type="submit" class="btn btn-outline-secondary btn-sm">退出登录</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="p-4">
+                    <div class="row justify-content-center">
+                        <div class="col-md-8">
+                            <div class="form-section">
+                                <div class="text-center mb-4">
+                                    <div style="font-size: 3rem;">👤</div>
+                                    <h4 class="font-weight-bold">创建新用户</h4>
+                                    <p class="text-muted">填写以下信息创建新用户</p>
+                                </div>
+
+                                <div th:if="${error}" class="alert alert-danger" role="alert" th:text="${error}">
+                                </div>
+
+                                <form th:action="@{/user/admin/add}" method="post" th:object="${user}">
+                                    <div class="form-group">
+                                        <label for="username">用户名 <span class="text-danger">*</span></label>
+                                        <input type="text" id="username" th:field="*{username}" class="form-control" 
+                                               placeholder="请输入用户名" required>
+                                        <small class="form-text text-muted">用户名必须唯一，不可修改</small>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="password">密码 <span class="text-danger">*</span></label>
+                                        <input type="password" id="password" th:field="*{password}" class="form-control" 
+                                               placeholder="请输入密码" required>
+                                        <small class="form-text text-muted">建议使用强密码</small>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="realName">真实姓名</label>
+                                        <input type="text" id="realName" th:field="*{realName}" class="form-control" 
+                                               placeholder="请输入真实姓名">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="email">邮箱</label>
+                                        <input type="email" id="email" th:field="*{email}" class="form-control" 
+                                               placeholder="请输入邮箱地址">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="phone">手机号</label>
+                                        <input type="text" id="phone" th:field="*{phone}" class="form-control" 
+                                               placeholder="请输入手机号">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="userType">用户类型 <span class="text-danger">*</span></label>
+                                        <select id="userType" th:field="*{userType}" class="form-control" required>
+                                            <option value="STUDENT">学生</option>
+                                            <option value="TEACHER">教师</option>
+                                            <option value="ADMIN">管理员</option>
+                                        </select>
+                                        <small class="form-text text-muted">
+                                            <strong>学生：</strong>每月流量50GB，带宽10Mbps | 
+                                            <strong>教师：</strong>每月流量100GB，带宽20Mbps | 
+                                            <strong>管理员：</strong>每月流量1000GB，带宽100Mbps
+                                        </small>
+                                    </div>
+                                    <div class="alert alert-info">
+                                        <strong>提示：</strong>
+                                        <ul class="mb-0 mt-2">
+                                            <li>用户创建后将自动分配对应类型的资源配额</li>
+                                            <li>管理员可以稍后为用户调整资源配额</li>
+                                            <li>用户可以使用用户名和密码登录系统</li>
+                                        </ul>
+                                    </div>
+                                    <div class="form-group text-center">
+                                        <button type="submit" class="btn btn-primary btn-lg px-5">创建用户</button>
+                                        <a th:href="@{/user/admin/list}" class="btn btn-secondary btn-lg px-5 ml-3">取消</a>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script th:src="@{/webjars/jquery/3.6.0/jquery.min.js}"></script>
+    <script th:src="@{/webjars/bootstrap/4.6.0/js/bootstrap.bundle.min.js}"></script>
+</body>
+</html>
