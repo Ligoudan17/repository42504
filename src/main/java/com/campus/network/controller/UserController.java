@@ -81,10 +81,33 @@ public class UserController {
         return "redirect:/user/admin/list";
     }
 
-    @GetMapping("/admin/delete/{id}")
+    @PostMapping("/admin/delete/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public String deleteUser(@PathVariable Long id) {
         userService.deleteUser(id);
         return "redirect:/user/admin/list";
+    }
+
+    @GetMapping("/admin/add")
+    @PreAuthorize("hasRole('ADMIN')")
+    public String showAddUserForm(Model model) {
+        model.addAttribute("user", new User());
+        return "admin/user-add";
+    }
+
+    @PostMapping("/admin/add")
+    @PreAuthorize("hasRole('ADMIN')")
+    public String addUser(@ModelAttribute User user, Model model) {
+        try {
+            if (user.getUserType() == null) {
+                user.setUserType(com.campus.network.entity.UserType.STUDENT);
+            }
+            userService.registerUser(user);
+            return "redirect:/user/admin/list?added";
+        } catch (RuntimeException e) {
+            model.addAttribute("error", e.getMessage());
+            model.addAttribute("user", user);
+            return "admin/user-add";
+        }
     }
 }

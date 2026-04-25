@@ -93,7 +93,7 @@
                     <a th:href="@{/user/profile}" class="nav-link">
                         <span>👤</span> 个人信息
                     </a>
-                    <div class="mt-3 pt-3 border-top border-light">
+                    <div sec:authorize="hasRole('ADMIN')" class="mt-3 pt-3 border-top border-light">
                         <div class="px-3 py-2 text-white-50 small font-weight-bold">管理员功能</div>
                         <a th:href="@{/user/admin/list}" class="nav-link">
                             <span>👥</span> 用户管理
