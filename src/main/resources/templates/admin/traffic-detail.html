@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户流量详情 - 校园网分析与设计系统</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/4.6.0/css/bootstrap.min.css}">
+    <style>
+        .sidebar {
+            min-height: 100vh;
+            background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+            padding: 0;
+        }
+        .sidebar .nav-link {
+            color: rgba(255, 255, 255, 0.8);
+            padding: 1rem 1.5rem;
+            border-left: 4px solid transparent;
+        }
+        .sidebar .nav-link:hover,
+        .sidebar .nav-link.active {
+            color: white;
+            background: rgba(255, 255, 255, 0.1);
+            border-left-color: white;
+        }
+        .main-content {
+            background-color: #f8f9fa;
+            min-height: 100vh;
+        }
+        .card {
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+        }
+        .card-header {
+            background: white;
+            border-bottom: 1px solid #eee;
+            font-weight: bold;
+        }
+        .navbar-top {
+            background: white;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            padding: 0.75rem 1.5rem;
+        }
+        .table th {
+            background-color: #f8f9fa;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+        }
+        .stat-card {
+            text-align: center;
+            padding: 1.5rem;
+        }
+        .stat-card .stat-icon {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+        .stat-card .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #667eea;
+        }
+        .stat-card .stat-label {
+            color: #6c757d;
+        }
+        .progress-bar-custom {
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+        }
+        .user-avatar {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 2rem;
+            margin: 0 auto 1rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-2 sidebar">
+                <div class="p-3 text-white text-center border-bottom border-light">
+                    <h4 class="font-weight-bold">校园网管理</h4>
+                </div>
+                <nav class="nav flex-column">
+                    <a th:href="@{/dashboard}" class="nav-link">
+                        <span>📊</span> 控制台
+                    </a>
+                    <a th:href="@{/traffic/monitor}" class="nav-link">
+                        <span>📡</span> 流量监控
+                    </a>
+                    <a th:href="@{/traffic/history}" class="nav-link">
+                        <span>📈</span> 历史记录
+                    </a>
+                    <a th:href="@{/resource/my}" class="nav-link">
+                        <span>💾</span> 我的资源
+                    </a>
+                    <a th:href="@{/user/profile}" class="nav-link">
+                        <span>👤</span> 个人信息
+                    </a>
+                    <div class="mt-3 pt-3 border-top border-light">
+                        <div class="px-3 py-2 text-white-50 small font-weight-bold">管理员功能</div>
+                        <a th:href="@{/user/admin/list}" class="nav-link">
+                            <span>👥</span> 用户管理
+                        </a>
+                        <a th:href="@{/resource/admin/list}" class="nav-link">
+                            <span>⚙️</span> 资源分配
+                        </a>
+                        <a th:href="@{/traffic/admin/all}" class="nav-link active">
+                            <span>📊</span> 流量统计
+                        </a>
+                    </div>
+                </nav>
+            </div>
+
+            <div class="col-md-10 main-content">
+                <div class="navbar-top d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="mb-0">用户流量详情</h5>
+                    </div>
+                    <div class="d-flex align-items-center">
+                        <a th:href="@{/traffic/admin/all}" class="btn btn-sm btn-outline-secondary mr-3">返回列表</a>
+                        <form th:action="@{/logout}" method="post" class="form-inline">
+                            <button type="submit" class="btn btn-outline-secondary btn-sm">退出登录</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="p-4">
+                    <div class="row mb-4">
+                        <div class="col-md-4 mb-3">
+                            <div class="card text-center">
+                                <div class="card-body">
+                                    <div class="user-avatar">
+                                        <span th:text="${targetUser.realName != null ? targetUser.realName.substring(0,1) : targetUser.username.substring(0,1)}">U</span>
+                                    </div>
+                                    <h5 class="card-title font-weight-bold" th:text="${targetUser.realName != null ? targetUser.realName : targetUser.username}">用户名</h5>
+                                    <p class="text-muted mb-2" th:text="'@' + ${targetUser.username}">@username</p>
+                                    <span class="badge" 
+                                          th:class="${targetUser.userType == 'TEACHER' ? 'badge-success' : (targetUser.userType == 'ADMIN' ? 'badge-warning' : 'badge-info')}"
+                                          th:text="${targetUser.userType == 'TEACHER' ? '教师' : (targetUser.userType == 'ADMIN' ? '管理员' : '学生')}">学生</span>
+                                    <div class="mt-3">
+                                        <span th:if="${targetUser.enabled}" class="badge badge-success">账号正常</span>
+                                        <span th:unless="${targetUser.enabled}" class="badge badge-danger">账号禁用</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-8">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <div class="card stat-card">
+                                        <div class="stat-icon text-primary">📡</div>
+                                        <div class="stat-value" th:text="${realtimeData.rateMBps != null ? #numbers.formatDecimal(realtimeData.rateMBps * 1024, 0, 2) : '0'}">0</div>
+                                        <div class="stat-label">当前速率 (KB/s)</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <div class="card stat-card">
+                                        <div class="stat-icon text-success">📈</div>
+                                        <div class="stat-value" th:text="${#numbers.formatDecimal(todayTotal, 0, 2)}">0</div>
+                                        <div class="stat-label">今日用量 (GB)</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <div class="card stat-card">
+                                        <div class="stat-icon text-info">📊</div>
+                                        <div class="stat-value" th:text="${#numbers.formatDecimal(monthlyTotal, 0, 2)}">0</div>
+                                        <div class="stat-label">本月用量 (GB)</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <div class="card stat-card">
+                                        <div class="stat-icon text-warning">⚡</div>
+                                        <div class="stat-value" th:text="${realtimeData.bandwidthLimit != null ? realtimeData.bandwidthLimit : '0'}">0</div>
+                                        <div class="stat-label">带宽上限 (Mbps)</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            流量使用进度
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-4">
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span class="font-weight-bold">本月流量使用情况</span>
+                                    <span>
+                                        <span th:text="${#numbers.formatDecimal(realtimeData.currentUsage, 0, 2)}">0</span> GB / 
+                                        <span th:text="${#numbers.formatDecimal(realtimeData.monthlyLimit, 0, 1)}">0</span> GB
+                                    </span>
+                                </div>
+                                <div th:if="${realtimeData.currentUsage != null and realtimeData.monthlyLimit != null}">
+                                    <div th:with="usagePercent = ${realtimeData.currentUsage > 0 ? (realtimeData.currentUsage / realtimeData.monthlyLimit * 100) : 0}">
+                                        <div th:with="displayPercent = ${usagePercent > 100 ? 100 : usagePercent}">
+                                            <div class="progress" style="height: 30px;">
+                                                <div th:class="'progress-bar ' + (usagePercent > 90 ? 'bg-danger' : (usagePercent > 80 ? 'bg-warning' : 'progress-bar-custom'))" 
+                                                     role="progressbar" 
+                                                     th:style="'width: ' + displayPercent + '%;'" 
+                                                     th:aria-valuenow="${usagePercent}" 
+                                                     aria-valuemin="0" 
+                                                     aria-valuemax="100">
+                                                    <span class="font-weight-bold" th:text="${#numbers.formatDecimal(usagePercent, 0, 1)} + '%'">0%</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="alert" th:class="${(realtimeData.currentUsage != null and realtimeData.monthlyLimit != null and (realtimeData.currentUsage / realtimeData.monthlyLimit) > 0.9) ? 'alert-danger' : ((realtimeData.currentUsage != null and realtimeData.monthlyLimit != null and (realtimeData.currentUsage / realtimeData.monthlyLimit) > 0.8) ? 'alert-warning' : 'alert-info')}">
+                                        <div th:if="${realtimeData.currentUsage != null and realtimeData.monthlyLimit != null and (realtimeData.currentUsage / realtimeData.monthlyLimit) > 0.9}">
+                                            <strong>⚠️ 流量预警！</strong> 该用户本月流量已使用超过90%。
+                                        </div>
+                                        <div th:if="${realtimeData.currentUsage != null and realtimeData.monthlyLimit != null and (realtimeData.currentUsage / realtimeData.monthlyLimit) > 0.8 and !(realtimeData.currentUsage / realtimeData.monthlyLimit) > 0.9}">
+                                            <strong>⚠️ 流量提醒！</strong> 该用户本月流量已使用超过80%。
+                                        </div>
+                                        <div th:unless="${realtimeData.currentUsage != null and realtimeData.monthlyLimit != null and (realtimeData.currentUsage / realtimeData.monthlyLimit) > 0.8}">
+                                            <strong>💡 提示：</strong> 该用户流量使用情况正常。
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="d-flex justify-content-around">
+                                        <a th:href="@{/user/admin/edit/{id}(id=${targetUser.id})}" class="btn btn-outline-primary">编辑用户信息</a>
+                                        <a th:href="@{/resource/admin/edit/{userId}(userId=${targetUser.id})}" class="btn btn-outline-info">调整资源配额</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <span>流量记录</span>
+                            <form th:action="@{/traffic/admin/{userId}(userId=${targetUser.id})}" method="get" class="form-inline">
+                                <div class="form-group mr-2">
+                                    <label class="mr-2">开始:</label>
+                                    <input type="datetime-local" name="startTime" class="form-control form-control-sm"
+                                           th:value="${startTime != null ? #temporals.format(startTime, 'yyyy-MM-dd') + 'T00:00' : ''}">
+                                </div>
+                                <div class="form-group mr-2">
+                                    <label class="mr-2">结束:</label>
+                                    <input type="datetime-local" name="endTime" class="form-control form-control-sm"
+                                           th:value="${endTime != null ? #temporals.format(endTime, 'yyyy-MM-dd') + 'T23:59' : ''}">
+                                </div>
+                                <button type="submit" class="btn btn-sm btn-primary">查询</button>
+                            </form>
+                        </div>
+                        <div class="card-body">
+                            <div th:if="${records != null and !records.isEmpty()}">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>时间</th>
+                                            <th>上传 (MB)</th>
+                                            <th>下载 (MB)</th>
+                                            <th>总量 (MB)</th>
+                                            <th>上传速率 (KB/s)</th>
+                                            <th>下载速率 (KB/s)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="record : ${records}">
+                                            <td th:text="${#temporals.format(record.recordTime, 'yyyy-MM-dd HH:mm:ss')}">时间</td>
+                                            <td th:text="${#numbers.formatDecimal(record.uploadBytes, 0, 2)}">上传</td>
+                                            <td th:text="${#numbers.formatDecimal(record.downloadBytes, 0, 2)}">下载</td>
+                                            <td th:text="${#numbers.formatDecimal(record.totalBytes, 0, 2)}">总量</td>
+                                            <td th:text="${record.uploadRate}">上传速率</td>
+                                            <td th:text="${record.downloadRate}">下载速率</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div th:unless="${records != null and !records.isEmpty()}" class="text-center py-5">
+                                <div class="text-muted mb-3" style="font-size: 3rem;">📭</div>
+                                <h5 class="text-muted">暂无流量记录</h5>
+                                <p class="text-muted mb-0">选择其他时间范围或等待系统生成记录</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script th:src="@{/webjars/jquery/3.6.0/jquery.min.js}"></script>
+    <script th:src="@{/webjars/bootstrap/4.6.0/js/bootstrap.bundle.min.js}"></script>
+</body>
+</html>

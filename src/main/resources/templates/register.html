@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>注册 - 校园网分析与设计系统</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/4.6.0/css/bootstrap.min.css}">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .register-card {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+            padding: 2rem;
+            width: 100%;
+            max-width: 500px;
+        }
+        .register-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        .register-header h1 {
+            color: #667eea;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+        .register-header p {
+            color: #6c757d;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+        }
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #5a6fd6 0%, #6a4190 100%);
+        }
+        .form-control:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        }
+    </style>
+</head>
+<body>
+    <div class="register-card">
+        <div class="register-header">
+            <h1>创建账户</h1>
+            <p>注册成为校园网管理系统用户</p>
+        </div>
+
+        <div th:if="${error}" class="alert alert-danger" role="alert" th:text="${error}">
+        </div>
+
+        <form th:action="@{/register}" method="post" th:object="${user}">
+            <div class="form-group">
+                <label for="username">用户名 <span class="text-danger">*</span></label>
+                <input type="text" id="username" th:field="*{username}" class="form-control" 
+                       placeholder="请输入用户名" required>
+            </div>
+            <div class="form-group">
+                <label for="password">密码 <span class="text-danger">*</span></label>
+                <input type="password" id="password" th:field="*{password}" class="form-control" 
+                       placeholder="请输入密码" required>
+            </div>
+            <div class="form-group">
+                <label for="realName">真实姓名</label>
+                <input type="text" id="realName" th:field="*{realName}" class="form-control" 
+                       placeholder="请输入真实姓名">
+            </div>
+            <div class="form-group">
+                <label for="email">邮箱</label>
+                <input type="email" id="email" th:field="*{email}" class="form-control" 
+                       placeholder="请输入邮箱地址">
+            </div>
+            <div class="form-group">
+                <label for="phone">手机号</label>
+                <input type="text" id="phone" th:field="*{phone}" class="form-control" 
+                       placeholder="请输入手机号">
+            </div>
+            <div class="form-group">
+                <label for="userType">用户类型 <span class="text-danger">*</span></label>
+                <select id="userType" th:field="*{userType}" class="form-control" required>
+                    <option value="STUDENT">学生</option>
+                    <option value="TEACHER">教师</option>
+                </select>
+                <small class="form-text text-muted">
+                    学生默认每月流量限额50GB，带宽上限10Mbps；
+                    教师默认每月流量限额100GB，带宽上限20Mbps
+                </small>
+            </div>
+            <button type="submit" class="btn btn-primary btn-lg btn-block mt-4">注册</button>
+        </form>
+
+        <div class="text-center mt-4">
+            <p class="text-muted">已有账户？ <a th:href="@{/login}" class="text-primary font-weight-bold">立即登录</a></p>
+            <p><a th:href="@{/}" class="text-secondary">返回首页</a></p>
+        </div>
+    </div>
+
+    <script th:src="@{/webjars/jquery/3.6.0/jquery.min.js}"></script>
+    <script th:src="@{/webjars/bootstrap/4.6.0/js/bootstrap.bundle.min.js}"></script>
+</body>
+</html>
